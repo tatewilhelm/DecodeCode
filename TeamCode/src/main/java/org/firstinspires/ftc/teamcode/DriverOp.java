@@ -21,9 +21,12 @@ public class DriverOp extends OpMode {
     public Follower follower;
     public Robot robot;
 
-    boolean targetLocked = false, feeder_running = false, intake_running = false, reverse = false;
+    boolean targetLocked = false, feeder_running = false, intake_running = false, reverse = false,
+            fieldOriented = false;
+
+    double targetLockOffset = 0, distanceVelocityOffset = 0;
     Pose goalPosition;
-    int setAllianceID, lockedID, disengagedID, redID, blueID;
+//    int setAllianceID, lockedID, disengagedID, redID, blueID;
 
     @Override
     public void init() {
@@ -102,10 +105,12 @@ public class DriverOp extends OpMode {
         if (gamepad1.leftBumperWasPressed() || gamepad2.leftBumperWasPressed()) {
             telemetry.speak("Blue selected");
             StateInfo.alliance = StateInfo.Alliance.BLUE;
+            follower.setStartingPose(new Pose(60, 9, Math.toRadians(90)));
         }
         if (gamepad1.rightBumperWasPressed() || gamepad2.rightBumperWasPressed()) {
             telemetry.speak("Red selected");
             StateInfo.alliance = StateInfo.Alliance.RED;
+            follower.setStartingPose(new Pose(84, 9, Math.toRadians(90)));
         }
         goalPosition = robot.getAllianceGoalPose(StateInfo.alliance);
     }
@@ -120,16 +125,16 @@ public class DriverOp extends OpMode {
 
         // Get driver input.
         double forward, strafe, turn;
-        forward = -gamepad1.left_stick_y;
+        forward = gamepad1.left_stick_y;
         strafe = gamepad1.left_stick_x;
-        turn = gamepad1.right_stick_x;
+        turn = -gamepad1.right_stick_x;
 
         // Check if we ought to enable targetLocked mode
         if (gamepad2.rightBumperWasPressed())
             targetLocked = !targetLocked;
 
         // Check if intake needs to be switched on or off
-        if (gamepad2.squareWasPressed())
+        if (gamepad2.crossWasPressed())
             intake_running = !intake_running;
 
         // Check if feeder needs to be switched on or off
@@ -139,7 +144,6 @@ public class DriverOp extends OpMode {
         // We set reverse to dpad_left, instead of checking if pressed, because it should run
         // ONLY when pressed, and should not be toggleable like the rest.
         reverse = gamepad2.dpad_left;
-
 
         // *******************
         //    Process Input
@@ -162,10 +166,26 @@ public class DriverOp extends OpMode {
             // Set launcher velocity according to left_trigger
             robot.setLauncherVelocity(gamepad2.left_trigger * 1800);
         } else {
+            // Offset Aim
+            targetLockOffset += gamepad2.dpad_right ? .01 : 0;
+            targetLockOffset -= gamepad2.dpad_left ? .01 : 0;
+            distanceVelocityOffset += gamepad2.dpad_up ? 4 : 0;
+            distanceVelocityOffset -= gamepad2.dpad_down ? 4 : 0;
+
+            if (gamepad1.share)
+            {
+                fieldOriented = !fieldOriented;
+            }
+
+            if (gamepad2.share)
+            {
+                targetLockOffset = 0;
+                distanceVelocityOffset = 0;
+            }
             // We are locked onto our target.
             // Get the distance from our target, and set launcher based on that.
             double distance = follower.getPose().distanceFrom(goalPosition);
-            robot.setLauncherVelocityOnDistance(distance);
+            robot.setLauncherVelocityOnDistance(distance + distanceVelocityOffset);
 
             // The following code turns towards the target, it can operate on the huskyLens and the
             // localization. It will run off localization until we recognize the AprilTag on the
@@ -189,7 +209,7 @@ public class DriverOp extends OpMode {
                 );
                 double turnkP = 2; // Our error kP value.
                 // Find the error between where we are and where we need to be.
-                double error = Robot.normalizeHeadingRadians(targetTheta - follower.getHeading());
+                double error = Robot.normalizeHeadingRadians(targetTheta - follower.getHeading() - targetLockOffset);
                 turn = turnkP * error;
             } else {
                 // We can see it! We will turn until the tag is close to targetBlockX.
@@ -206,7 +226,7 @@ public class DriverOp extends OpMode {
         }
 
         // Set our drive based on driver input or P loops.
-        follower.setTeleOpDrive(forward, -strafe, turn, false);
+        follower.setTeleOpDrive(forward, strafe, turn, fieldOriented, StateInfo.alliance == StateInfo.Alliance.RED ? Math.PI : 0);
         follower.update();
 
 
@@ -221,6 +241,8 @@ public class DriverOp extends OpMode {
         }
 
         telemetry.addLine("Launcher Velocity (actual): " + robot.launcher.getVelocity());
+        telemetry.addLine("Target Lock Offset: " + targetLockOffset);
+        telemetry.addLine("Distance Lock Offset: " + distanceVelocityOffset);
         telemetry.addLine("Intake running: " + intake_running);
         telemetry.addLine("Feeder running: " + feeder_running);
         telemetry.addLine("Robot Pose (x, y, heading): " + follower.getPose());

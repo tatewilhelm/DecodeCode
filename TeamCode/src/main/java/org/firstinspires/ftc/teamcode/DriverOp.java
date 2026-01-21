@@ -80,7 +80,7 @@ public class DriverOp extends OpMode {
 
         // Set telemetry to show sound loading info, alliance, position, etc.
         telemetry.addLine("Starting Pose (x, y, heading): " +
-                StateInfo.endPose);
+                follower.getPose());
         telemetry.addLine("Alliance: " + StateInfo.alliance.toString());
 
 //        if (setAllianceID == 0)
@@ -112,7 +112,17 @@ public class DriverOp extends OpMode {
             StateInfo.alliance = StateInfo.Alliance.RED;
             follower.setStartingPose(new Pose(84, 9, Math.toRadians(90)));
         }
+        telemetry.addLine("Starting Pose (x, y, heading): " +
+                 follower.getPose());
+        telemetry.addLine("Alliance: " + StateInfo.alliance.toString());
         goalPosition = robot.getAllianceGoalPose(StateInfo.alliance);
+        telemetry.addLine("Press Start to begin DriverOp!!!!!");
+        telemetry.addLine("      ^__^");
+        telemetry.addLine("      (oo)\\_______");
+        telemetry.addLine("      (__)\\       )\\/\\");
+        telemetry.addLine("         ||----w |");
+        telemetry.addLine("moo.     ||     ||");
+        telemetry.update();
     }
 
     @Override
@@ -143,11 +153,16 @@ public class DriverOp extends OpMode {
 
         // We set reverse to dpad_left, instead of checking if pressed, because it should run
         // ONLY when pressed, and should not be toggleable like the rest.
-        reverse = gamepad2.dpad_left;
+        reverse = gamepad2.square;
 
         // *******************
         //    Process Input
         // *******************
+
+        if (gamepad1.shareWasPressed())
+        {
+            fieldOriented = !fieldOriented;
+        }
 
         // Check if we need to run, stop, or reverse feed the intake
         if (reverse) robot.reverseIntake();
@@ -172,16 +187,13 @@ public class DriverOp extends OpMode {
             distanceVelocityOffset += gamepad2.dpad_up ? 4 : 0;
             distanceVelocityOffset -= gamepad2.dpad_down ? 4 : 0;
 
-            if (gamepad1.share)
-            {
-                fieldOriented = !fieldOriented;
-            }
-
+            // Reset targetLock offset
             if (gamepad2.share)
             {
                 targetLockOffset = 0;
                 distanceVelocityOffset = 0;
             }
+
             // We are locked onto our target.
             // Get the distance from our target, and set launcher based on that.
             double distance = follower.getPose().distanceFrom(goalPosition);

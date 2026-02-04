@@ -5,16 +5,24 @@ import com.qualcomm.hardware.dfrobot.HuskyLens;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DistanceSensor;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.PIDFCoefficients;
+
+import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 
 public class Robot
 {
     public CRServo upLeft, upRight, lowLeft, lowRight;
     public DcMotorEx launcher, intake;
     public HuskyLens huskyLens;
+    public DistanceSensor distanceSensor;
     public Pose redGoal, blueGoal;
-    private static final double INTAKE_PWR = 0.6;
-    private static final double FEEDER_PWR = 1.0;
+    public static final double INTAKE_PWR = 0.6;
+    public static final double FEEDER_PWR = 1.0;
+    public static final double BALL_DETECTION = 8.0;
+
+
 
     public Robot(HardwareMap hardwareMap) {
         upLeft = hardwareMap.get(CRServo.class, "ul");
@@ -25,6 +33,7 @@ public class Robot
         launcher = hardwareMap.get(DcMotorEx.class, "launcher");
         huskyLens = hardwareMap.get(HuskyLens.class, "hl");
 
+        launcher.setPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER, new PIDFCoefficients(10,2,0,0));
         launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
         huskyLens.selectAlgorithm(HuskyLens.Algorithm.TAG_RECOGNITION);
 
@@ -63,6 +72,30 @@ public class Robot
         lowRight.setPower(0);
     }
 
+    public void runFeederLow()
+    {
+        lowLeft.setPower(-FEEDER_PWR);
+        lowRight.setPower(FEEDER_PWR);
+    }
+
+    public void stopFeederLow()
+    {
+        lowLeft.setPower(0);
+        lowRight.setPower(0);
+    }
+
+    public void runFeederUp()
+    {
+        upLeft.setPower(-FEEDER_PWR);
+        upRight.setPower(FEEDER_PWR);
+    }
+
+    public void stopFeederUp()
+    {
+        upLeft.setPower(0);
+        upRight.setPower(0);
+    }
+
     public void reverseFeeder()
     {
         upLeft.setPower(FEEDER_PWR);
@@ -77,12 +110,22 @@ public class Robot
 
     public void setLauncherVelocityOnDistance(double x) {
         double maxDist = 120;
-        double A = -0.0113342;
-        double B =  1.72486;
-        double C = -69.72252;
-        double D = 2208.47669;
+        double A = 0;
+        double B =  -0.0184899;
+        double C = 11.77032;
+        double D = 1203.12595;
         x = Math.min(x, maxDist);
         setLauncherVelocity((A * x * x * x) + (B * x * x) + (C * x) + D);
+    }
+
+    public double getLauncherVelocityOnDistance(double x) {
+        double maxDist = 120;
+        double A = 0;
+        double B =  -0.0184899;
+        double C = 11.77032;
+        double D = 1203.12595;
+        x = Math.min(x, maxDist);
+        return ((A * x * x * x) + (B * x * x) + (C * x) + D);
     }
 
     public static double normalizeHeadingRadians(double x)
@@ -103,4 +146,5 @@ public class Robot
                 return blueGoal;
         }
     }
+
 }

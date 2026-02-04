@@ -1,5 +1,6 @@
 
 package org.firstinspires.ftc.teamcode.auto;
+
 import com.pedropathing.util.Timer;
 import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
@@ -7,7 +8,10 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.bylazar.configurables.annotations.Configurable;
 import com.bylazar.telemetry.TelemetryManager;
 import com.bylazar.telemetry.PanelsTelemetry;
+
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
+import org.firstinspires.ftc.teamcode.util.Robot;
+import org.firstinspires.ftc.teamcode.util.StateInfo;
 
 import com.pedropathing.geometry.BezierLine;
 import com.pedropathing.follower.Follower;
@@ -17,22 +21,17 @@ import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 
-@Disabled
+@Autonomous(name = "Blue Auto")
 @Configurable // Panels
 public class OldBlueAuto extends OpMode {
-    DcMotorEx launcher, intake;
-    CRServo lower_red, lower_black, upper_red, upper_black;
     private TelemetryManager panelsTelemetry; // Panels Telemetry instance
     public Follower follower; // Pedro Pathing follower instance
+    private Robot robot;
     private int pathState = 0; // Current autonomous path state (state machine)
     private Paths paths; // Paths defined in the Paths class
     private boolean pathRunning = false;
     private Timer pathTimer = new Timer();
-    // Desmos regression: y = ax^3 + bx^2 + cx + d
-    private static final double A = -0.0113342;
-    private static final double B =  1.72486;
-    private static final double C = -69.72252;
-    private static final double D = 2208.47669;
+
     @Override
     public void init() {
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
@@ -45,15 +44,7 @@ public class OldBlueAuto extends OpMode {
         panelsTelemetry.debug("Status", "Initialized");
         panelsTelemetry.update(telemetry);
 
-        intake = hardwareMap.get(DcMotorEx.class, "intake");
-
-        launcher = hardwareMap.get(DcMotorEx.class, "launcher");
-        lower_red = hardwareMap.get(CRServo.class, "lr");
-        upper_red = hardwareMap.get(CRServo.class, "ur");
-        lower_black = hardwareMap.get(CRServo.class, "lb");
-        upper_black = hardwareMap.get(CRServo.class, "ub");
-        launcher.setMode(DcMotor.RunMode.RUN_USING_ENCODER);
-
+        robot = new Robot(hardwareMap);
     }
 
     @Override
@@ -61,8 +52,7 @@ public class OldBlueAuto extends OpMode {
         follower.update(); // Update Pedro Pathing
         autonomousPathUpdate(); // Update autonomous state machine
 
-        if (pathState < 0)
-        {
+        if (pathState < 0) {
             requestOpModeStop();
         }
 
@@ -75,113 +65,252 @@ public class OldBlueAuto extends OpMode {
     }
 
 
-
     public static class Paths {
         public PathChain Scan;
-        public PathChain Approach1;
-        public PathChain Pickup1;
-        public PathChain GoLaunch1;
+        public PathChain Approach;
+        public PathChain Pickup;
+        public PathChain Shoot;
+        public PathChain Approach2;
+
+        public PathChain Pickup2;
+        public PathChain Shoot2;
 
         public Paths(Follower follower) {
             Scan = follower.pathBuilder().addPath(
                             new BezierLine(
                                     new Pose(60.000, 9.000),
 
-                                    new Pose(55.000, 79.000)
+                                    new Pose(54.000, 88.914)
                             )
-                    ).setLinearHeadingInterpolation(Math.toRadians(90), Math.toRadians(128))
+                    ).setLinearHeadingInterpolation(Math.toRadians(90), Math.toRadians(130))
 
                     .build();
 
-            Approach1 = follower.pathBuilder().addPath(
+            Approach = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(55.000, 79.000),
+                                    new Pose(54.000, 88.914),
 
-                                    new Pose(42.000, 84.000)
+                                    new Pose(49.000, 84.995)
                             )
-                    ).setLinearHeadingInterpolation(Math.toRadians(128), Math.toRadians(180))
+                    ).setLinearHeadingInterpolation(Math.toRadians(130), Math.toRadians(180))
 
                     .build();
 
-            Pickup1 = follower.pathBuilder().addPath(
+            Pickup = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(42.000, 84.000),
+                                    new Pose(49.000, 84.995),
 
-                                    new Pose(18.000, 84.000)
+                                    new Pose(25.000, 84.995)
                             )
                     ).setTangentHeadingInterpolation()
 
                     .build();
 
-            GoLaunch1 = follower.pathBuilder().addPath(
+            Shoot = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(18.000, 84.000),
+                                    new Pose(25.000, 84.995),
 
-                                    new Pose(54.000, 81.000)
+                                    new Pose(46.000, 97.036)
                             )
-                    ).setLinearHeadingInterpolation(Math.toRadians(180), Math.toRadians(128))
+                    ).setLinearHeadingInterpolation(Math.toRadians(180), Math.toRadians(130))
+
+                    .build();
+            Approach2 = follower.pathBuilder().addPath(
+                            new BezierLine(
+                                    new Pose(46, 97.036),
+
+                                    new Pose(49.000, 84.995 - 24)
+                            )
+                    ).setLinearHeadingInterpolation(Math.toRadians(130), Math.toRadians(180))
+
+                    .build();
+            Pickup2 = follower.pathBuilder().addPath(
+                            new BezierLine(
+                                    new Pose(49.000, 84.995 - 24),
+
+                                    new Pose(25.000, 84.995 - 24)
+                            )
+                    ).setTangentHeadingInterpolation()
+
+                    .build();
+            Shoot2 = follower.pathBuilder().addPath(
+                            new BezierLine(
+                                    new Pose(25.000, 84.995 - 24),
+
+                                    new Pose(46.000, 97.036)
+                            )
+                    ).setLinearHeadingInterpolation(Math.toRadians(180), Math.toRadians(130))
 
                     .build();
         }
     }
 
 
-    /** These change the states of the paths and actions. It will also reset the timers of the individual switches **/
-        public void setPathState(int pState) {
-            pathState = pState;
-            pathTimer.resetTimer();
-        }
-        public void autonomousPathUpdate() {
-            switch (pathState) {
-                case 0:
-                    launcher.setVelocity(1750);
-                    if (!pathRunning) {
-                        follower.followPath(paths.Scan);
-                        pathRunning = true;
-                    }
-                    if (!follower.isBusy()) {
-                        pathRunning = false;
-                        setPathState(1);
-                    }
+    /**
+     * These change the states of the paths and actions. It will also reset the timers of the individual switches
+     **/
+    public void setPathState(int pState) {
+        pathState = pState;
+        pathTimer.resetTimer();
+    }
+
+    public void autonomousPathUpdate() {
+        switch (pathState) {
+            case 0:
+                // spin up
+                robot.setLauncherVelocityOnDistance(robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.Scan.endPoint()) - 16);
+                if (!pathRunning) {
+                    follower.followPath(paths.Scan);
+                    pathRunning = true;
+                }
+                if (!follower.isBusy()) {
+                    pathRunning = false;
+                    setPathState(1);
+                }
                 break;
-            // spin up to 1700
             case 1:
-                intake.setPower(-.6);
-                lower_red.setPower(-1);
-                lower_black.setPower(-1); //
-                upper_red.setPower(1); // bl
-                upper_black.setPower(1);
-                //start running launcher and intake
-                if (pathTimer.getElapsedTimeSeconds() > 10)
-                {
-                    setPathState(2);
+                //start running feeder and intake
+                if (robot.launcher.getVelocity() -
+                        robot.getLauncherVelocityOnDistance(
+                                robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.Scan.endPoint()) - 16)
+                        >= 60
+                ) {
+                    robot.stopFeeder();
+                    robot.stopIntake();
+                } else {
+                    robot.runIntake();
+                    robot.runFeeder();
                 }
 
-            case 2:
-                    launcher.setVelocity(0);
 
-                    if (!pathRunning) {
-                        follower.followPath(paths.Approach1);
-                        pathRunning = true;
-                    }
-                    if (!follower.isBusy()) {
-                        pathRunning = false;
-                        setPathState(3);
-                    }
-                    break;
+
+                if (pathTimer.getElapsedTimeSeconds() > 5) {
+                    setPathState(2);
+                }
+                break;
+
+            case 2:
+                robot.setLauncherVelocity(0);
+                robot.runIntake();
+                robot.runFeeder();
+                if (!pathRunning) {
+                    follower.followPath(paths.Approach);
+                    pathRunning = true;
+                }
+                if (!follower.isBusy()) {
+                    pathRunning = false;
+                    setPathState(3);
+                }
+                break;
 
             case 3:
-                    if (!pathRunning) {
-                        follower.followPath(paths.Pickup1);
-                        pathRunning = true;
-                    }
-                    if (!follower.isBusy()) {
-                        pathRunning = false;
-                        setPathState(-1);
-                    }
-                    break;
+                robot.stopFeederUp();
+                if (!pathRunning) {
+                    follower.followPath(paths.Pickup, .25, true);
+                    pathRunning = true;
+                }
+                if (!follower.isBusy()) {
+                    pathRunning = false;
+                    setPathState(4);
+                }
+                break;
 
-            }
+            case 4:
+                robot.stopIntake();
+                robot.stopFeeder();
+
+                robot.setLauncherVelocityOnDistance(robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.Shoot.endPoint()) - 16);
+                if (!pathRunning) {
+                    follower.followPath(paths.Shoot);
+                    pathRunning = true;
+                }
+                if (!follower.isBusy()) {
+                    pathRunning = false;
+                    setPathState(5);
+                }
+                break;
+
+            case 5:
+                //start running feeder and intake
+                //start running feeder and intake
+                if (robot.launcher.getVelocity() -
+                        robot.getLauncherVelocityOnDistance(
+                                robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.Scan.endPoint()) - 16)
+                        >= 60
+                ) {
+                    robot.stopFeeder();
+                    robot.stopIntake();
+                } else {
+                    robot.runIntake();
+                    robot.runFeeder();
+                }
+
+                if (pathTimer.getElapsedTimeSeconds() > 5) {
+                    setPathState(6);
+                }
+                break;
+
+            case 6:
+                robot.setLauncherVelocity(0);
+                robot.runIntake();
+                robot.runFeeder();
+
+                if (!pathRunning) {
+                    follower.followPath(paths.Approach2);
+                    pathRunning = true;
+                }
+                if (!follower.isBusy()) {
+                    pathRunning = false;
+                    setPathState(7);
+                }
+                break;
+
+            case 7:
+                if (!pathRunning) {
+                    robot.stopFeederUp();
+                    follower.followPath(paths.Pickup2, .25, true);
+                    pathRunning = true;
+                }
+                if (!follower.isBusy()) {
+                    pathRunning = false;
+                    setPathState(8);
+                }
+                break;
+
+            case 8:
+                robot.stopIntake();
+                robot.stopFeeder();
+
+                robot.setLauncherVelocityOnDistance(robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.Shoot2.endPoint()) - 16);
+                if (!pathRunning) {
+                    follower.followPath(paths.Shoot2);
+                    pathRunning = true;
+                }
+                if (!follower.isBusy()) {
+                    pathRunning = false;
+                    setPathState(9);
+                }
+                break;
+            case 9:
+                //start running feeder and intake
+                //start running feeder and intake
+                if (robot.launcher.getVelocity() -
+                        robot.getLauncherVelocityOnDistance(
+                                robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.Scan.endPoint()) - 16)
+                        >= 60
+                ) {
+                    robot.stopFeeder();
+                    robot.stopIntake();
+                } else {
+                    robot.runIntake();
+                    robot.runFeeder();
+                }
+                if (pathTimer.getElapsedTimeSeconds() > 5) {
+                    setPathState(-1);
+                }
+                break;
+
+        }
     }
 
 

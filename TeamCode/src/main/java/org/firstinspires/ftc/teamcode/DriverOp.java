@@ -4,16 +4,15 @@ import com.bylazar.configurables.PanelsConfigurables;
 import com.bylazar.configurables.annotations.Configurable;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.Pose;
-import com.qualcomm.ftccommon.SoundPlayer;
 import com.qualcomm.hardware.dfrobot.HuskyLens;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
-import org.firstinspires.ftc.robotcore.external.State;
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.util.Robot;
 import org.firstinspires.ftc.teamcode.util.StateInfo;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
+import com.qualcomm.robotcore.hardware.DcMotor;
 
 @Configurable
 @TeleOp(name = "DriverOp")
@@ -22,9 +21,9 @@ public class DriverOp extends OpMode {
     public Robot robot;
 
     boolean targetLocked = false, feeder_running = false, intake_running = false, reverse = false,
-            fieldOriented = false;
+            field_oriented = false,  ball_detected_while_feeder_active = false;
 
-    double targetLockOffset = 0, distanceVelocityOffset = 0;
+    double targetLockOffset = 0, distanceVelocityOffset = -8, last;
     Pose goalPosition;
 //    int setAllianceID, lockedID, disengagedID, redID, blueID;
 
@@ -77,26 +76,6 @@ public class DriverOp extends OpMode {
         // Initialize the robot class used for activating auxiliary functions.
         robot = new Robot(hardwareMap);
         goalPosition = robot.getAllianceGoalPose(StateInfo.alliance);
-
-        // Set telemetry to show sound loading info, alliance, position, etc.
-        telemetry.addLine("Starting Pose (x, y, heading): " +
-                follower.getPose());
-        telemetry.addLine("Alliance: " + StateInfo.alliance.toString());
-
-//        if (setAllianceID == 0)
-//            telemetry.addLine("setalliance.mp3 did not load!");
-//        if (disengagedID == 0)
-//            telemetry.addLine("disengaged.mp3 did not load!");
-//        if (lockedID == 0)
-//            telemetry.addLine("locked.mp3 did not load!");
-
-        telemetry.addLine("Press Start to begin DriverOp!!!!!");
-        telemetry.addLine("      ^__^");
-        telemetry.addLine("      (oo)\\_______");
-        telemetry.addLine("      (__)\\       )\\/\\");
-        telemetry.addLine("         ||----w |");
-        telemetry.addLine("moo.     ||     ||");
-        telemetry.update();
     }
 
     @Override
@@ -161,7 +140,7 @@ public class DriverOp extends OpMode {
 
         if (gamepad1.shareWasPressed())
         {
-            fieldOriented = !fieldOriented;
+            field_oriented = !field_oriented;
         }
 
         // Check if we need to run, stop, or reverse feed the intake
@@ -174,6 +153,26 @@ public class DriverOp extends OpMode {
         if (reverse) robot.reverseFeeder();
         else if (feeder_running) robot.runFeeder();
         else robot.stopFeeder();
+//        if (reverse) {
+//            robot.reverseFeeder();
+//            feeder_running = false;
+//        } else if (feeder_running
+//                && !ball_detected_while_feeder_active
+//                && last > Robot.BALL_DETECTION
+//                && robot.getDistanceCM() <= Robot.BALL_DETECTION) {
+//            robot.stopFeederUp();
+//            robot.runFeederLow();
+//            ball_detected_while_feeder_active = true;
+//        } else if (feeder_running
+//                && ball_detected_while_feeder_active) {
+//            robot.stopFeederUp();
+//            robot.runFeederLow();
+//        } else if (feeder_running) {
+//            robot.runFeeder();
+//        } else {
+//            ball_detected_while_feeder_active = false;
+//            robot.stopFeeder();
+//        }
 
 
         // The following code block controls driving and targetLocked mode.
@@ -182,10 +181,13 @@ public class DriverOp extends OpMode {
             robot.setLauncherVelocity(gamepad2.left_trigger * 1800);
         } else {
             // Offset Aim
-            targetLockOffset += gamepad2.dpad_right ? .01 : 0;
-            targetLockOffset -= gamepad2.dpad_left ? .01 : 0;
-            distanceVelocityOffset += gamepad2.dpad_up ? 4 : 0;
-            distanceVelocityOffset -= gamepad2.dpad_down ? 4 : 0;
+            targetLockOffset += gamepad2.dpadRightWasPressed() ? .01 : 0;
+            targetLockOffset -= gamepad2.dpadLeftWasPressed() ? .01 : 0;
+            distanceVelocityOffset += gamepad2.dpadUpWasPressed() ? 4 : 0;
+            distanceVelocityOffset -= gamepad2.dpadDownWasPressed() ? 4 : 0;
+
+            targetLockOffset += gamepad2.left_stick_x / 300.0;
+            distanceVelocityOffset -= gamepad2.left_stick_y / 50.0;
 
             // Reset targetLock offset
             if (gamepad2.share)
@@ -238,7 +240,8 @@ public class DriverOp extends OpMode {
         }
 
         // Set our drive based on driver input or P loops.
-        follower.setTeleOpDrive(forward, strafe, turn, fieldOriented, StateInfo.alliance == StateInfo.Alliance.RED ? Math.PI : 0);
+        follower.setTeleOpDrive(forward, strafe, turn, field_oriented,
+                StateInfo.alliance == StateInfo.Alliance.RED ? Math.PI : 0);
         follower.update();
 
 
@@ -258,9 +261,11 @@ public class DriverOp extends OpMode {
         telemetry.addLine("Intake running: " + intake_running);
         telemetry.addLine("Feeder running: " + feeder_running);
         telemetry.addLine("Robot Pose (x, y, heading): " + follower.getPose());
-        telemetry.addLine("Starting Pose (x, y, heading): " + StateInfo.endPose);
-        telemetry.addLine("Alliance: " + StateInfo.alliance.toString());
+        telemetry.addLine("Goal Pose (x, y, heading): " + goalPosition);
+        telemetry.addLine("StateInfo Pose (x, y, heading): " + StateInfo.endPose);
+//        telemetry.addLine("Ball Detected during Feeder: " + ball_detected_while_feeder_active);
+        telemetry.addLine("PIDF: " + robot.launcher.getPIDFCoefficients(DcMotor.RunMode.RUN_USING_ENCODER).toString());
+
         telemetry.update();
     }
-
 }

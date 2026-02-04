@@ -18,7 +18,7 @@ public class Robot
     public HuskyLens huskyLens;
     public DistanceSensor distanceSensor;
     public Pose redGoal, blueGoal;
-    public static final double INTAKE_PWR = 0.6;
+    public static final double INTAKE_PWR = 1.0;
     public static final double FEEDER_PWR = 1.0;
     public static final double BALL_DETECTION = 8.0;
 

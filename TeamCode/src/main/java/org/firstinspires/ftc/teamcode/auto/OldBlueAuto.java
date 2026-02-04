@@ -80,7 +80,7 @@ public class OldBlueAuto extends OpMode {
                             new BezierLine(
                                     new Pose(60.000, 9.000),
 
-                                    new Pose(54.000, 88.914)
+                                    new Pose(57.41374474053296, 85.88499298737727)
                             )
                     ).setLinearHeadingInterpolation(Math.toRadians(90), Math.toRadians(130))
 
@@ -88,9 +88,9 @@ public class OldBlueAuto extends OpMode {
 
             Approach = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(54.000, 88.914),
+                                    new Pose(57.41374474053296, 85.88499298737727),
 
-                                    new Pose(49.000, 84.995)
+                                    new Pose(49.000, 85.995)
                             )
                     ).setLinearHeadingInterpolation(Math.toRadians(130), Math.toRadians(180))
 
@@ -98,9 +98,9 @@ public class OldBlueAuto extends OpMode {
 
             Pickup = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(49.000, 84.995),
+                                    new Pose(49.000, 85.995),
 
-                                    new Pose(25.000, 84.995)
+                                    new Pose(25.000, 85.995)
                             )
                     ).setTangentHeadingInterpolation()
 
@@ -108,36 +108,36 @@ public class OldBlueAuto extends OpMode {
 
             Shoot = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(25.000, 84.995),
+                                    new Pose(25.000, 85.995),
 
-                                    new Pose(46.000, 97.036)
+                                    new Pose(57.41374474053296, 85.88499298737727)
                             )
                     ).setLinearHeadingInterpolation(Math.toRadians(180), Math.toRadians(130))
 
                     .build();
             Approach2 = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(46, 97.036),
+                                    new Pose(57.41374474053296, 85.88499298737727),
 
-                                    new Pose(49.000, 84.995 - 24)
+                                    new Pose(49.000, 85.995 - 24)
                             )
                     ).setLinearHeadingInterpolation(Math.toRadians(130), Math.toRadians(180))
 
                     .build();
             Pickup2 = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(49.000, 84.995 - 24),
+                                    new Pose(49.000, 85.995 - 24),
 
-                                    new Pose(25.000, 84.995 - 24)
+                                    new Pose(25.000, 85.995 - 24)
                             )
                     ).setTangentHeadingInterpolation()
 
                     .build();
             Shoot2 = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(25.000, 84.995 - 24),
+                                    new Pose(25.000, 85.995 - 24),
 
-                                    new Pose(46.000, 97.036)
+                                    new Pose(57.41374474053296, 85.88499298737727)
                             )
                     ).setLinearHeadingInterpolation(Math.toRadians(180), Math.toRadians(130))
 

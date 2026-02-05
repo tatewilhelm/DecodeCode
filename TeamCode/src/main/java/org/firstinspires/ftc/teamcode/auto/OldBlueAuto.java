@@ -45,14 +45,18 @@ public class OldBlueAuto extends OpMode {
         panelsTelemetry.update(telemetry);
 
         robot = new Robot(hardwareMap);
+        StateInfo.alliance = StateInfo.Alliance.BLUE;
+        StateInfo.endPose = follower.getPose();
     }
 
     @Override
     public void loop() {
         follower.update(); // Update Pedro Pathing
         autonomousPathUpdate(); // Update autonomous state machine
+        StateInfo.endPose = follower.getPose();
 
         if (pathState < 0) {
+            StateInfo.endPose = follower.getPose();
             requestOpModeStop();
         }
 
@@ -178,13 +182,15 @@ public class OldBlueAuto extends OpMode {
                     robot.stopFeeder();
                     robot.stopIntake();
                 } else {
-                    robot.runIntake();
-                    robot.runFeeder();
+                    if (pathTimer.getElapsedTimeSeconds() > 1) {
+                        robot.runIntake();
+                        robot.runFeeder();
+                    }
                 }
 
 
 
-                if (pathTimer.getElapsedTimeSeconds() > 5) {
+                if (pathTimer.getElapsedTimeSeconds() > 6) {
                     setPathState(2);
                 }
                 break;
@@ -241,11 +247,13 @@ public class OldBlueAuto extends OpMode {
                     robot.stopFeeder();
                     robot.stopIntake();
                 } else {
-                    robot.runIntake();
-                    robot.runFeeder();
+                    if (pathTimer.getElapsedTimeSeconds() > 1) {
+                        robot.runIntake();
+                        robot.runFeeder();
+                    }
                 }
 
-                if (pathTimer.getElapsedTimeSeconds() > 5) {
+                if (pathTimer.getElapsedTimeSeconds() > 6) {
                     setPathState(6);
                 }
                 break;
@@ -302,10 +310,12 @@ public class OldBlueAuto extends OpMode {
                     robot.stopFeeder();
                     robot.stopIntake();
                 } else {
-                    robot.runIntake();
-                    robot.runFeeder();
+                    if (pathTimer.getElapsedTimeSeconds() > 1) {
+                        robot.runIntake();
+                        robot.runFeeder();
+                    }
                 }
-                if (pathTimer.getElapsedTimeSeconds() > 5) {
+                if (pathTimer.getElapsedTimeSeconds() > 6) {
                     setPathState(-1);
                 }
                 break;

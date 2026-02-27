@@ -135,7 +135,7 @@ public class BlueGoalAuto extends OpMode {
                     .build();
             Shoot2 = follower.pathBuilder().addPath(
                             new BezierCurve(
-                                    new Pose(11, 86 - 24),
+                                    new Pose(11, 83 - 24),
                                     new Pose(50, 50),
                                     new Pose(56, 117)
                             )

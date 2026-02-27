@@ -12,7 +12,7 @@ public class StateInfo {
         @Override
         public String toString() {
             String allianceString = null;
-            switch (StateInfo.alliance) {
+            switch (this) {
                 case RED:
                     allianceString = "Red";
                     break;

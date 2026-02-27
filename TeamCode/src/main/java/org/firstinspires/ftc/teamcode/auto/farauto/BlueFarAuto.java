@@ -1,8 +1,8 @@
 
-package org.firstinspires.ftc.teamcode.auto;
+package org.firstinspires.ftc.teamcode.auto.farauto;
 
+import com.pedropathing.geometry.BezierCurve;
 import com.pedropathing.util.Timer;
-import com.qualcomm.robotcore.eventloop.opmode.Disabled;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.bylazar.configurables.annotations.Configurable;
@@ -17,27 +17,24 @@ import com.pedropathing.geometry.BezierLine;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.paths.PathChain;
 import com.pedropathing.geometry.Pose;
-import com.qualcomm.robotcore.hardware.CRServo;
-import com.qualcomm.robotcore.hardware.DcMotor;
-import com.qualcomm.robotcore.hardware.DcMotorEx;
 
-@Autonomous(name = "Red Auto")
+@Autonomous(name = "Blue Far Auto")
 @Configurable // Panels
-public class OldRedAuto extends OpMode {
+public class BlueFarAuto extends OpMode {
     private TelemetryManager panelsTelemetry; // Panels Telemetry instance
     public Follower follower; // Pedro Pathing follower instance
     private Robot robot;
     private int pathState = 0; // Current autonomous path state (state machine)
     private Paths paths; // Paths defined in the Paths class
     private boolean pathRunning = false;
-    private Timer pathTimer = new Timer();
+    private final Timer pathTimer = new Timer();
 
     @Override
     public void init() {
         panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
 
         follower = Constants.createFollower(hardwareMap);
-        follower.setStartingPose(new Pose(144-60, 9, Math.toRadians(90)));
+        follower.setStartingPose(new Pose(60, 9, Math.toRadians(90)));
 
         paths = new Paths(follower); // Build paths
 
@@ -45,7 +42,7 @@ public class OldRedAuto extends OpMode {
         panelsTelemetry.update(telemetry);
 
         robot = new Robot(hardwareMap);
-        StateInfo.alliance = StateInfo.Alliance.RED;
+        StateInfo.alliance = StateInfo.Alliance.BLUE;
         StateInfo.endPose = follower.getPose();
     }
 
@@ -82,29 +79,29 @@ public class OldRedAuto extends OpMode {
         public Paths(Follower follower) {
             Scan = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(144-60.000, 9.000),
+                                    new Pose(60.000, 9.000),
 
-                                    new Pose(144-57.41374474053296, 85.88499298737727)
+                                    new Pose(52, 87)
                             )
-                    ).setLinearHeadingInterpolation(Math.toRadians(90), Math.toRadians(50))
+                    ).setLinearHeadingInterpolation(Math.toRadians(90), Math.toRadians(131))
 
                     .build();
 
             Approach = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(144-57.41374474053296, 85.88499298737727),
+                                    new Pose(52, 87),
 
-                                    new Pose(144-49.000, 82)
+                                    new Pose(49.000, 86)
                             )
-                    ).setLinearHeadingInterpolation(Math.toRadians(50), Math.toRadians(0))
+                    ).setLinearHeadingInterpolation(Math.toRadians(131), Math.toRadians(180))
 
                     .build();
 
             Pickup = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(144-49.000, 82),
+                                    new Pose(49.000, 86),
 
-                                    new Pose(144-25.000, 82)
+                                    new Pose(19, 86)
                             )
                     ).setTangentHeadingInterpolation()
 
@@ -112,38 +109,38 @@ public class OldRedAuto extends OpMode {
 
             Shoot = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(144-25.000, 82),
+                                    new Pose(19, 86),
 
-                                    new Pose(144-57.41374474053296, 85.88499298737727)
+                                    new Pose(52, 87)
                             )
-                    ).setLinearHeadingInterpolation(Math.toRadians(0), Math.toRadians(50))
+                    ).setLinearHeadingInterpolation(Math.toRadians(180), Math.toRadians(128))
 
                     .build();
             Approach2 = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(144-57.41374474053296, 85.88499298737727),
+                                    new Pose(52, 87),
 
-                                    new Pose(144-49.000, 82 - 24)
+                                    new Pose(49.000, 83 - 24)
                             )
-                    ).setLinearHeadingInterpolation(Math.toRadians(50), Math.toRadians(0))
+                    ).setLinearHeadingInterpolation(Math.toRadians(128), Math.toRadians(180))
 
                     .build();
             Pickup2 = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(144-49.000, 82 - 24),
+                                    new Pose(49.000, 83 - 24),
 
-                                    new Pose(144-25.000, 82 - 24)
+                                    new Pose(11, 83 - 24)
                             )
                     ).setTangentHeadingInterpolation()
 
                     .build();
             Shoot2 = follower.pathBuilder().addPath(
-                            new BezierLine(
-                                    new Pose(144-25.000, 82 - 24),
-
-                                    new Pose(144-57.41374474053296, 85.88499298737727)
+                            new BezierCurve(
+                                    new Pose(11, 83 - 24),
+                                    new Pose(50, 50),
+                                    new Pose(56, 117)
                             )
-                    ).setLinearHeadingInterpolation(Math.toRadians(0), Math.toRadians(50))
+                    ).setLinearHeadingInterpolation(Math.toRadians(180), Math.toRadians(159))
 
                     .build();
         }
@@ -162,7 +159,7 @@ public class OldRedAuto extends OpMode {
         switch (pathState) {
             case 0:
                 // spin up
-                robot.setLauncherVelocityOnDistance(robot.getAllianceGoalPose(StateInfo.Alliance.RED).distanceFrom(paths.Scan.endPoint()) - 16);
+                robot.setLauncherVelocityOnDistance(robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.Scan.endPoint()));
                 if (!pathRunning) {
                     follower.followPath(paths.Scan);
                     pathRunning = true;
@@ -174,23 +171,22 @@ public class OldRedAuto extends OpMode {
                 break;
             case 1:
                 //start running feeder and intake
-                if (robot.launcher.getVelocity() -
+                if (Math.abs(robot.launcher.getVelocity() -
                         robot.getLauncherVelocityOnDistance(
-                                robot.getAllianceGoalPose(StateInfo.Alliance.RED).distanceFrom(paths.Scan.endPoint()) - 16)
+                                robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.Scan.endPoint())))
                         >= 60
                 ) {
                     robot.stopFeeder();
                     robot.stopIntake();
                 } else {
-                    if (pathTimer.getElapsedTimeSeconds() > 1) {
+                    if (pathTimer.getElapsedTimeSeconds() > 3) {
                         robot.runIntake();
                         robot.runFeeder();
                     }
                 }
 
 
-
-                if (pathTimer.getElapsedTimeSeconds() > 6) {
+                if (pathTimer.getElapsedTimeSeconds() > 8) {
                     setPathState(2);
                 }
                 break;
@@ -210,9 +206,9 @@ public class OldRedAuto extends OpMode {
                 break;
 
             case 3:
-                robot.stopFeederUp();
+//                robot.stopFeederUp();
                 if (!pathRunning) {
-                    follower.followPath(paths.Pickup, .25, true);
+                    follower.followPath(paths.Pickup, .30, true);
                     pathRunning = true;
                 }
                 if (!follower.isBusy()) {
@@ -225,7 +221,7 @@ public class OldRedAuto extends OpMode {
                 robot.stopIntake();
                 robot.stopFeeder();
 
-                robot.setLauncherVelocityOnDistance(robot.getAllianceGoalPose(StateInfo.Alliance.RED).distanceFrom(paths.Shoot.endPoint()) - 16);
+                robot.setLauncherVelocityOnDistance(robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.Shoot.endPoint()));
                 if (!pathRunning) {
                     follower.followPath(paths.Shoot);
                     pathRunning = true;
@@ -239,9 +235,9 @@ public class OldRedAuto extends OpMode {
             case 5:
                 //start running feeder and intake
                 //start running feeder and intake
-                if (robot.launcher.getVelocity() -
+                if (Math.abs(robot.launcher.getVelocity() -
                         robot.getLauncherVelocityOnDistance(
-                                robot.getAllianceGoalPose(StateInfo.Alliance.RED).distanceFrom(paths.Scan.endPoint()) - 16)
+                                robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.Shoot.endPoint())))
                         >= 60
                 ) {
                     robot.stopFeeder();
@@ -264,7 +260,7 @@ public class OldRedAuto extends OpMode {
                 robot.runFeeder();
 
                 if (!pathRunning) {
-                    follower.followPath(paths.Approach2);
+                    follower.followPath(paths.Approach2, 1, true);
                     pathRunning = true;
                 }
                 if (!follower.isBusy()) {
@@ -275,8 +271,8 @@ public class OldRedAuto extends OpMode {
 
             case 7:
                 if (!pathRunning) {
-                    robot.stopFeederUp();
-                    follower.followPath(paths.Pickup2, .25, true);
+//                    robot.stopFeederUp();
+                    follower.followPath(paths.Pickup2, .40, true);
                     pathRunning = true;
                 }
                 if (!follower.isBusy()) {
@@ -289,7 +285,7 @@ public class OldRedAuto extends OpMode {
                 robot.stopIntake();
                 robot.stopFeeder();
 
-                robot.setLauncherVelocityOnDistance(robot.getAllianceGoalPose(StateInfo.Alliance.RED).distanceFrom(paths.Shoot2.endPoint()) - 16);
+                robot.setLauncherVelocityOnDistance(robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.Shoot2.endPoint()));
                 if (!pathRunning) {
                     follower.followPath(paths.Shoot2);
                     pathRunning = true;
@@ -302,9 +298,9 @@ public class OldRedAuto extends OpMode {
             case 9:
                 //start running feeder and intake
                 //start running feeder and intake
-                if (robot.launcher.getVelocity() -
+                if (Math.abs(robot.launcher.getVelocity() -
                         robot.getLauncherVelocityOnDistance(
-                                robot.getAllianceGoalPose(StateInfo.Alliance.RED).distanceFrom(paths.Scan.endPoint()) - 16)
+                                robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.Shoot2.endPoint())))
                         >= 60
                 ) {
                     robot.stopFeeder();

@@ -1,9 +1,8 @@
-package org.firstinspires.ftc.teamcode.auto;
+package org.firstinspires.ftc.teamcode.auto.farshootcreep;
 
 import com.bylazar.telemetry.PanelsTelemetry;
 import com.bylazar.telemetry.TelemetryManager;
 import com.pedropathing.follower.Follower;
-import com.pedropathing.geometry.BezierCurve;
 import com.pedropathing.geometry.BezierLine;
 import com.pedropathing.geometry.Pose;
 import com.pedropathing.paths.PathChain;
@@ -12,41 +11,42 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
+import org.firstinspires.ftc.teamcode.util.Robot;
 import org.firstinspires.ftc.teamcode.util.StateInfo;
 
-@Autonomous(name = "Red Goal Creep Auto")
-public class RedGoalCreep extends OpMode {
+@Autonomous(name = "Blue Far Shoot Creep Auto")
+public class BlueFarShootCreep extends OpMode {
     private TelemetryManager panelsTelemetry; // Panels Telemetry instance
     public Follower follower; // Pedro Pathing follower instance
     private int pathState = 0; // Current autonomous path state (state machine)
     private Paths paths; // Paths defined in the Paths class
     private boolean pathRunning = false;
-    private Timer pathTimer = new Timer();
-
+    private final Timer pathTimer = new Timer();
+    private Robot robot;
 
 
     public static class Paths {
-        public PathChain curve;
-        public PathChain forward;
+        public PathChain shoot;
+        public PathChain creep;
 
         public Paths(Follower follower) {
-            curve = follower.pathBuilder().addPath(
-                            new BezierCurve(
-                                    new Pose(130.727, 112.213),
-                                    new Pose(106.168, 110.825),
-                                    new Pose(107.097, 132.741)
+            shoot = follower.pathBuilder().addPath(
+                            new BezierLine(
+                                    new Pose(60.000, 9.000),
+
+                                    new Pose(56.000, 20.000)
                             )
-                    ).setLinearHeadingInterpolation(Math.toRadians(180), Math.toRadians(180))
+                    ).setLinearHeadingInterpolation(Math.toRadians(90), Math.toRadians(112))
 
                     .build();
 
-            forward = follower.pathBuilder().addPath(
+            creep = follower.pathBuilder().addPath(
                             new BezierLine(
-                                    new Pose(107.097, 132.741),
+                                    new Pose(56.000, 20.000),
 
-                                    new Pose(83.717, 132.693)
+                                    new Pose(42, 15)
                             )
-                    ).setTangentHeadingInterpolation()
+                    ).setLinearHeadingInterpolation(Math.toRadians(112), Math.toRadians(90))
 
                     .build();
         }
@@ -54,22 +54,25 @@ public class RedGoalCreep extends OpMode {
 
     @Override
     public void init() {
-        panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
-        StateInfo.alliance = StateInfo.Alliance.RED;
+        StateInfo.alliance = StateInfo.Alliance.BLUE;
 
+        panelsTelemetry = PanelsTelemetry.INSTANCE.getTelemetry();
         follower = Constants.createFollower(hardwareMap);
-        follower.setStartingPose(new Pose(130.726507713885, 112.2131837307153, Math.toRadians(180)));
+        follower.setStartingPose(new Pose(60, 9, Math.toRadians(90)));
 
         paths = new Paths(follower); // Build paths
 
         panelsTelemetry.debug("Status", "Initialized");
         panelsTelemetry.update(telemetry);
+
+        robot = new Robot(hardwareMap);
     }
 
     @Override
     public void loop() {
         follower.update(); // Update Pedro Pathing
         autonomousPathUpdate(); // Update autonomous state machine
+        StateInfo.endPose = follower.getPose();
 
         if (pathState < 0) {
             requestOpModeStop();
@@ -80,13 +83,15 @@ public class RedGoalCreep extends OpMode {
         panelsTelemetry.debug("X", follower.getPose().getX());
         panelsTelemetry.debug("Y", follower.getPose().getY());
         panelsTelemetry.debug("Heading", follower.getPose().getHeading());
+        panelsTelemetry.debug("Velo Current", robot.launcher.getVelocity());
+        panelsTelemetry.debug("Velo Target", robot.getLauncherVelocityOnDistance(robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.shoot.endPoint()) - 30));
         panelsTelemetry.update(telemetry);
     }
 
     @Override
     public void stop() {
         StateInfo.endPose = follower.getPose();
-        StateInfo.alliance = StateInfo.Alliance.RED;
+        StateInfo.alliance = StateInfo.Alliance.BLUE;
     }
 
 
@@ -102,7 +107,8 @@ public class RedGoalCreep extends OpMode {
         switch (pathState) {
             case 0:
                 if (!pathRunning) {
-                    follower.followPath(paths.curve); // Follow this path.
+                    robot.setLauncherVelocityOnDistance(robot.getAllianceGoalPose(StateInfo.Alliance.BLUE).distanceFrom(paths.shoot.endPoint()));
+                    follower.followPath(paths.shoot); // Follow this path.
                     pathRunning = true;
                 }
                 if (!follower.isBusy()) {
@@ -110,10 +116,18 @@ public class RedGoalCreep extends OpMode {
                     setPathState(1); // Update to next path state
                 }
                 break;
-
             case 1:
+                if (pathTimer.getElapsedTimeSeconds() > 5) {
+                    robot.runIntake();
+                    robot.runFeeder();
+                }
+                if (pathTimer.getElapsedTimeSeconds() > 20) {
+                    setPathState(2);
+                }
+                break;
+            case 2:
                 if (!pathRunning) {
-                    follower.followPath(paths.forward); // Follow this path.
+                    follower.followPath(paths.creep); // Follow this path.
                     pathRunning = true;
                 }
                 if (!follower.isBusy()) {
@@ -121,6 +135,7 @@ public class RedGoalCreep extends OpMode {
                     setPathState(-1); // Update to next path state
                 }
                 break;
+
         }
     }
 }

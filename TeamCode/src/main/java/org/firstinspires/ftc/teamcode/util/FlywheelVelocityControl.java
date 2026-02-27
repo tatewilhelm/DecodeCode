@@ -15,13 +15,14 @@ public class FlywheelVelocityControl extends LinearOpMode {
     private double targetVelo = 0.0;
 
     // Tuning: how much the setpoint changes per button press
-    private static final double STEP = 50.0;      // ticks/sec per press
-    private static final double FAST_STEP = 500.0; // ticks/sec per press (with bumpers)
+    private static final double STEP = 20.0;      // ticks/sec per press
+    private static final double FAST_STEP = 100.0; // ticks/sec per press (with bumpers)
 
     // Simple edge-detect so holding a button doesn't spam changes every loop
     private boolean dpadUpPrev = false, dpadDownPrev = false;
     private boolean yPrev = false, aPrev = false;
     boolean feeder_running = false;
+
     @Override
     public void runOpMode() {
         robot = new Robot(hardwareMap);
@@ -47,7 +48,7 @@ public class FlywheelVelocityControl extends LinearOpMode {
             boolean y = gamepad1.y;
             boolean a = gamepad1.a;
 
-            if (y && !yPrev) targetVelo = 2500.0; // example preset (ticks/sec) - change to your robot
+            if (y && !yPrev) targetVelo = 1200; // example preset (ticks/sec) - change to your robot
             if (a && !aPrev) targetVelo = 0.0;
 
             dpadUpPrev = dpadUp;
@@ -62,16 +63,16 @@ public class FlywheelVelocityControl extends LinearOpMode {
             robot.launcher.setVelocity(targetVelo);
 
             // Choose step size
-            if (gamepad2.squareWasPressed())
-            {
+            if (gamepad1.circleWasPressed()) {
                 feeder_running = !feeder_running;
             }
 
-            if (feeder_running)
-            {
+            if (feeder_running) {
                 robot.runFeeder();
+                robot.runIntake();
             } else {
                 robot.stopFeeder();
+                robot.stopIntake();
             }
 
             // Telemetry

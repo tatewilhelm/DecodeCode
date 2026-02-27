@@ -12,7 +12,7 @@ import org.firstinspires.ftc.teamcode.util.StateInfo;
  * Pre-match setup OpMode:
  * - Sets StateInfo.alliance
  * - Sets StateInfo.endPose to a start pose you choose (based on alliance + start location)
- *
+ * <p>
  * Use this BEFORE running your real DriverOp.
  */
 @Configurable
@@ -22,16 +22,16 @@ public class StateInfoSetup extends OpMode {
     // ----------------------------
     // Edit these poses in code
     // ----------------------------
-    public static Pose BLUE_FAR_ZONE_START  = new Pose(60, 9,  Math.toRadians(90));
+    public static Pose BLUE_FAR_ZONE_START = new Pose(60, 9, Math.toRadians(90));
     public static Pose BLUE_GOAL_ZONE_START = new Pose(15.5, 132, Math.toRadians(180));
 
-    public static Pose RED_FAR_ZONE_START   = new Pose(60, 135, Math.toRadians(-90));
-    public static Pose RED_GOAL_ZONE_START  = new Pose(128.5, 132, Math.toRadians(0));
+    public static Pose RED_FAR_ZONE_START = new Pose(60, 135, Math.toRadians(-90));
+    public static Pose RED_GOAL_ZONE_START = new Pose(128.5, 132, Math.toRadians(0));
 
     // Optional constant heading offset if your coordinate system is rotated
     public static double HEADING_OFFSET_RAD = 0.0; // e.g. Math.toRadians(90)
 
-    private enum StartLocation { FAR_ZONE, GOAL_ZONE }
+    private enum StartLocation {FAR_ZONE, GOAL_ZONE}
 
     private StateInfo.Alliance selectedAlliance = StateInfo.Alliance.BLUE;
     private StartLocation selectedLocation = StartLocation.FAR_ZONE;
@@ -51,10 +51,10 @@ public class StateInfoSetup extends OpMode {
     @Override
     public void loop() {
         // Edge detection
-        boolean dpadLeft  = gamepad1.dpad_left;
+        boolean dpadLeft = gamepad1.dpad_left;
         boolean dpadRight = gamepad1.dpad_right;
-        boolean dpadUp    = gamepad1.dpad_up;
-        boolean dpadDown  = gamepad1.dpad_down;
+        boolean dpadUp = gamepad1.dpad_up;
+        boolean dpadDown = gamepad1.dpad_down;
 
         boolean a = gamepad1.a;
         boolean b = gamepad1.b;
@@ -64,11 +64,11 @@ public class StateInfoSetup extends OpMode {
         // Selection controls
         // ----------------------------
         // Dpad Left/Right: alliance
-        if (dpadLeft && !prevDpadLeft)  selectedAlliance = StateInfo.Alliance.BLUE;
+        if (dpadLeft && !prevDpadLeft) selectedAlliance = StateInfo.Alliance.BLUE;
         if (dpadRight && !prevDpadRight) selectedAlliance = StateInfo.Alliance.RED;
 
         // Dpad Up/Down: start location
-        if (dpadUp && !prevDpadUp)   selectedLocation = StartLocation.GOAL_ZONE;
+        if (dpadUp && !prevDpadUp) selectedLocation = StartLocation.GOAL_ZONE;
         if (dpadDown && !prevDpadDown) selectedLocation = StartLocation.FAR_ZONE;
 
         // A: Apply -> writes to StateInfo

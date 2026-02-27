@@ -20,7 +20,7 @@ public class Constants {
             .maxPower(1)
             .xVelocity(80.60688235)
             .yVelocity(61.6208130)
-            .rightFrontMotorName("bl")
+            .rightFrontMotorName("bl") // flipped
             .leftFrontMotorName("br")
             .rightRearMotorName("fl")
             .leftRearMotorName("fr")
@@ -28,6 +28,7 @@ public class Constants {
             .rightRearMotorDirection(DcMotorSimple.Direction.REVERSE)
             .leftFrontMotorDirection(DcMotorSimple.Direction.FORWARD)
             .leftRearMotorDirection(DcMotorSimple.Direction.FORWARD);
+
 
     public static FollowerConstants followerConstants = new FollowerConstants()
             .mass(10.2)
@@ -43,16 +44,16 @@ public class Constants {
             .forwardTicksToInches(.001989436789)
             .strafeTicksToInches(.001989436789)
             .turnTicksToInches(.001989436789)
-            .leftPodY(6.125)
-            .rightPodY(-6.125)
-            .strafePodX(-3.1875)
-            .forwardTicksToInches(.0030089389)
-            .strafeTicksToInches(0.00301518) // may need neg?
-            .turnTicksToInches(.002880577)
+            .leftPodY(3.5)
+            .rightPodY(-3.5)
+            .strafePodX(-3)
+            .forwardTicksToInches(.002)
+            .strafeTicksToInches(.002) // may need neg?
+            .turnTicksToInches(.002)
             .leftEncoder_HardwareMapName("fr")
             .rightEncoder_HardwareMapName("br")
-            .strafeEncoder_HardwareMapName("bl")
-            .leftEncoderDirection(Encoder.FORWARD)
+            .strafeEncoder_HardwareMapName("fl")
+            .leftEncoderDirection(Encoder.REVERSE)
             .rightEncoderDirection(Encoder.REVERSE)
             .strafeEncoderDirection(Encoder.REVERSE);
 //            .IMU_HardwareMapName("imu")

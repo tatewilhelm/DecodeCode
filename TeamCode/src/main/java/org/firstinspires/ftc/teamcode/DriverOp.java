@@ -11,8 +11,12 @@ import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.pedroPathing.Constants;
 import org.firstinspires.ftc.teamcode.util.Robot;
 import org.firstinspires.ftc.teamcode.util.StateInfo;
+import org.firstinspires.ftc.vision.apriltag.AprilTagDetection;
+
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
+
+import java.util.List;
 
 @Configurable
 @TeleOp(name = "DriverOp")
@@ -21,9 +25,9 @@ public class DriverOp extends OpMode {
     public Robot robot;
 
     boolean targetLocked = false, feeder_running = false, intake_running = false, reverse = false,
-            field_oriented = false,  ball_detected_while_feeder_active = false;
+            field_oriented = false, lift_up = true, low_speed_running = true;
 
-    double targetLockOffset = 0, distanceVelocityOffset = -8, last;
+    double targetLockOffset = 0, distanceVelocityOffset = 0, targetVelocity = 0;
     Pose goalPosition;
 //    int setAllianceID, lockedID, disengagedID, redID, blueID;
 
@@ -32,7 +36,7 @@ public class DriverOp extends OpMode {
         telemetry.setDisplayFormat(Telemetry.DisplayFormat.MONOSPACE);
         // Notify drivers if alliance has not been set via Auto or Manual DriverOp
 //        setAllianceID = hardwareMap.appContext.getResources().getIdentifier("setalliance", "raw", hardwareMap.appContext.getPackageName());
-        if (StateInfo.alliance == StateInfo.Alliance.UNDEFINED /* && setAllianceID != 0 */ ) {
+        if (StateInfo.alliance == StateInfo.Alliance.UNDEFINED /* && setAllianceID != 0 */) {
 //            SoundPlayer.getInstance().startPlaying(hardwareMap.appContext, setAllianceID);
             telemetry.speak("Undefined alliance. Left bumper for Blue, Right bumper for Red.");
         }
@@ -79,8 +83,7 @@ public class DriverOp extends OpMode {
     }
 
     @Override
-    public void init_loop()
-    {
+    public void init_loop() {
         if (gamepad1.leftBumperWasPressed() || gamepad2.leftBumperWasPressed()) {
             telemetry.speak("Blue selected");
             StateInfo.alliance = StateInfo.Alliance.BLUE;
@@ -92,7 +95,7 @@ public class DriverOp extends OpMode {
             follower.setStartingPose(new Pose(84, 9, Math.toRadians(90)));
         }
         telemetry.addLine("Starting Pose (x, y, heading): " +
-                 follower.getPose());
+                follower.getPose());
         telemetry.addLine("Alliance: " + StateInfo.alliance.toString());
         goalPosition = robot.getAllianceGoalPose(StateInfo.alliance);
         telemetry.addLine("Press Start to begin DriverOp!!!!!");
@@ -106,6 +109,8 @@ public class DriverOp extends OpMode {
 
     @Override
     public void loop() {
+
+        StateInfo.endPose = follower.getPose();
 
         // ***********
         //    Input
@@ -138,8 +143,7 @@ public class DriverOp extends OpMode {
         //    Process Input
         // *******************
 
-        if (gamepad1.shareWasPressed())
-        {
+        if (gamepad1.shareWasPressed()) {
             field_oriented = !field_oriented;
         }
 
@@ -150,9 +154,13 @@ public class DriverOp extends OpMode {
 
 
         // Same as above except with feeder
-        if (reverse) robot.reverseFeeder();
-        else if (feeder_running) robot.runFeeder();
-        else robot.stopFeeder();
+        if (reverse) {
+            robot.reverseFeeder();
+        } else if (feeder_running) {
+            robot.runFeeder();
+        } else {
+            robot.stopFeeder();
+        }
 //        if (reverse) {
 //            robot.reverseFeeder();
 //            feeder_running = false;
@@ -178,7 +186,8 @@ public class DriverOp extends OpMode {
         // The following code block controls driving and targetLocked mode.
         if (!targetLocked) {
             // Set launcher velocity according to left_trigger
-            robot.setLauncherVelocity(gamepad2.left_trigger * 1800);
+            robot.setLauncherVelocity(gamepad2.left_trigger * 1300);
+            targetVelocity = gamepad2.left_trigger * 1300;
         } else {
             // Offset Aim
             targetLockOffset += gamepad2.dpadRightWasPressed() ? .01 : 0;
@@ -187,11 +196,9 @@ public class DriverOp extends OpMode {
             distanceVelocityOffset -= gamepad2.dpadDownWasPressed() ? 4 : 0;
 
             targetLockOffset += gamepad2.left_stick_x / 300.0;
-            distanceVelocityOffset -= gamepad2.left_stick_y / 50.0;
 
             // Reset targetLock offset
-            if (gamepad2.share)
-            {
+            if (gamepad2.share) {
                 targetLockOffset = 0;
                 distanceVelocityOffset = 0;
             }
@@ -200,7 +207,7 @@ public class DriverOp extends OpMode {
             // Get the distance from our target, and set launcher based on that.
             double distance = follower.getPose().distanceFrom(goalPosition);
             robot.setLauncherVelocityOnDistance(distance + distanceVelocityOffset);
-
+            targetVelocity = robot.getLauncherVelocityOnDistance(distance + distanceVelocityOffset);
             // The following code turns towards the target, it can operate on the huskyLens and the
             // localization. It will run off localization until we recognize the AprilTag on the
             // target. At that point, it switches to aiming at the AprilTag
@@ -212,25 +219,34 @@ public class DriverOp extends OpMode {
             if (StateInfo.alliance == StateInfo.Alliance.RED)
                 id = 24;
 
-            HuskyLens.Block[] cache = robot.huskyLens.blocks(id);
+            List<AprilTagDetection> detections = robot.getAprilTagDetections(id);
 
             // Can we see the AprilTag?
-            if (cache.length == 0) {
+            if (true) {
+                telemetry.addLine("LOCKED IN! Using Pedro.");
                 // We cannot. We will determine the target heading based on the current position.
                 double targetTheta = Robot.normalizeHeadingRadians(
                         Math.atan2(goalPosition.getY() - follower.getPose().getY(),
-                                   goalPosition.getX() - follower.getPose().getX())
+                                goalPosition.getX() - follower.getPose().getX())
                 );
-                double turnkP = 2; // Our error kP value.
+                double turnkP = 1.5; // Our error kP value.
                 // Find the error between where we are and where we need to be.
-                double error = Robot.normalizeHeadingRadians(targetTheta - follower.getHeading() - targetLockOffset);
+                double error = Robot.normalizeHeadingRadians(
+                        targetTheta - follower.getHeading() - targetLockOffset);
                 turn = turnkP * error;
             } else {
-                // We can see it! We will turn until the tag is close to targetBlockX.
-                double targetBlockX = 160;
-                double turnkP = .00555;
-                double error = targetBlockX - cache[0].x;
+                telemetry.addLine("LOCKED IN! Using Camera.");
+                // Tag found — use its yaw (bearing) to align
+                AprilTagDetection tag = detections.get(0);
+                double turnkP = 0.006;
+                double targetX = 320 * .7; // tune this
+                double error = targetX - tag.center.x; // pixel X of the tag center in the frame
                 turn = turnkP * error;
+                telemetry.addLine("Turn:" + turn);
+                telemetry.addLine("TargetX:" + targetX);
+                telemetry.addLine("CenterX:" + tag.center.x);
+
+
             }
 
             // Check if the driver is turning or left bumper is pressed, if so, unlock on target.
@@ -239,10 +255,41 @@ public class DriverOp extends OpMode {
             }
         }
 
+        if (low_speed_running) {
+            targetVelocity = Math.max(800, targetVelocity);
+            if (targetVelocity == 800) {
+                robot.setLauncherVelocity(800);
+            }
+        }
+
+        if (gamepad2.triangleWasPressed()) {
+            low_speed_running = !low_speed_running;
+        }
+
+        if (field_oriented) {
+            forward = -forward;
+            strafe = -strafe;
+        }
+
+        if (Math.abs(robot.launcher.getVelocity() - targetVelocity) >= 40) {
+            robot.light0.setPosition(0);
+        } else {
+            robot.light0.setPosition(1);
+        }
         // Set our drive based on driver input or P loops.
         follower.setTeleOpDrive(forward, strafe, turn, field_oriented,
                 StateInfo.alliance == StateInfo.Alliance.RED ? Math.PI : 0);
         follower.update();
+
+        if (gamepad1.leftBumperWasPressed()) {
+            lift_up = !lift_up;
+        }
+
+        if (!lift_up) {
+            robot.liftDown();
+        } else {
+            robot.liftUp();
+        }
 
 
         // ***************
@@ -256,6 +303,7 @@ public class DriverOp extends OpMode {
         }
 
         telemetry.addLine("Launcher Velocity (actual): " + robot.launcher.getVelocity());
+        telemetry.addLine("Launcher Velocity (target): " + targetVelocity);
         telemetry.addLine("Target Lock Offset: " + targetLockOffset);
         telemetry.addLine("Distance Lock Offset: " + distanceVelocityOffset);
         telemetry.addLine("Intake running: " + intake_running);

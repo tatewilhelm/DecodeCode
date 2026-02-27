@@ -16,7 +16,7 @@ public class LauncherDistanceFeederTeleOp extends LinearOpMode {
 
     // Desmos regression: y = ax^3 + bx^2 + cx + d
     private static final double A = -0.0113342;
-    private static final double B =  1.72486;
+    private static final double B = 1.72486;
     private static final double C = -69.72252;
     private static final double D = 2208.47669;
 
@@ -37,9 +37,9 @@ public class LauncherDistanceFeederTeleOp extends LinearOpMode {
     public void runOpMode() {
         launcher = hardwareMap.get(DcMotorEx.class, "launcher");
 
-        lower_red   = hardwareMap.get(CRServo.class, "lr");
+        lower_red = hardwareMap.get(CRServo.class, "lr");
         lower_black = hardwareMap.get(CRServo.class, "lb");
-        upper_red   = hardwareMap.get(CRServo.class, "ur");
+        upper_red = hardwareMap.get(CRServo.class, "ur");
         upper_black = hardwareMap.get(CRServo.class, "ub");
 
         launcher.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);

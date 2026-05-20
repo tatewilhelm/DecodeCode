@@ -158,8 +158,11 @@ public class DriverOp extends OpMode {
             robot.reverseFeeder();
         } else if (feeder_running) {
             robot.runFeeder();
+            robot.light1.setPosition(.5);
         } else {
             robot.stopFeeder();
+            robot.light1.setPosition(0);
+
         }
 //        if (reverse) {
 //            robot.reverseFeeder();

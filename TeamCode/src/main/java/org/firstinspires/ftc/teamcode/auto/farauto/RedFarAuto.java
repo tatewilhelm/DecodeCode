@@ -26,7 +26,7 @@ public class RedFarAuto extends OpMode {
     private Robot robot;
     private int pathState = 0; // Current autonomous path state (state machine)
     private Paths paths; // Paths defined in the Paths class
-    private boolean pathRunning = false;
+    private boolean pathRunning = false, heilHitler = false;
     private final Timer pathTimer = new Timer();
 
     @Override

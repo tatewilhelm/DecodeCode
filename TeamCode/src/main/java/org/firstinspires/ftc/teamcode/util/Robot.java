@@ -31,7 +31,7 @@ public class Robot {
     public AprilTagProcessor aprilTag;
     public VisionPortal visionPortal;
     public static final double INTAKE_PWR = 1;
-    public static final double FEEDER_PWR = .5;
+    public static final double FEEDER_PWR = 1;
     public static final double BALL_DETECTION = 8.0;
 
 
